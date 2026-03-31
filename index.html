@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard Hilmi</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial; padding: 20px; background:#f5f6fa; }
+    h2 { margin-bottom: 20px; }
+
+    .grid {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      min-width: 200px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    table {
+      margin-top: 20px;
+      border-collapse: collapse;
+      width: 100%;
+      background: white;
+    }
+
+    th, td {
+      padding: 10px;
+      border: 1px solid #ddd;
+      font-size: 12px;
+    }
+
+    th {
+      background: #eee;
+    }
+  </style>
+</head>
+<body>
+
+<h2>📊 Dashboard Live Data</h2>
+
+<div class="grid">
+  <div class="card">
+    <h4>Total Record</h4>
+    <h1 id="total">0</h1>
+  </div>
+
+  <div class="card">
+    <h4>Last Update</h4>
+    <h3 id="lastUpdate">-</h3>
+  </div>
+</div>
+
+<canvas id="chart" height="100"></canvas>
+
+<table id="table"></table>
+
+<script>
+const URL = "https://opensheet.elk.sh/15JRQ5whCBvq34YmLTM4tVQGwW01tC9i7efRZdKxPnOU/Sheet1";
+
+function loadData() {
+  fetch(URL)
+    .then(res => res.json())
+    .then(data => {
+
+      if (!data.length) return;
+
+      // TOTAL
+      document.getElementById("total").innerText = data.length;
+
+      // LAST UPDATE (row terakhir)
+      document.getElementById("lastUpdate").innerText = JSON.stringify(data[data.length - 1]);
+
+      // TABLE
+      const table = document.getElementById("table");
+      table.innerHTML = "";
+
+      const headers = Object.keys(data[0]);
+
+      let headerRow = "<tr>";
+      headers.forEach(h => headerRow += `<th>${h}</th>`);
+      headerRow += "</tr>";
+      table.innerHTML += headerRow;
+
+      data.forEach(row => {
+        let tr = "<tr>";
+        headers.forEach(h => tr += `<td>${row[h]}</td>`);
+        tr += "</tr>";
+        table.innerHTML += tr;
+      });
+
+      // CHART (auto guna column pertama)
+      const labels = data.map(d => d[headers[0]]);
+      const values = data.map((_, i) => i + 1);
+
+      const ctx = document.getElementById("chart").getContext("2d");
+
+      if (window.myChart) window.myChart.destroy();
+
+      window.myChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labels,
+          datasets: [{
+            label: "Trend Data",
+            data: values,
+            fill: false
+          }]
+        }
+      });
+
+    });
+}
+
+// AUTO REFRESH setiap 10 saat
+setInterval(loadData, 10000);
+
+// FIRST LOAD
+loadData();
+</script>
+
+</body>
+</html>
